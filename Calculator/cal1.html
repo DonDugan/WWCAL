@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investment Options</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Simple fade-in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        /* Smooth height transition for revealing details */
+        .details-wrapper {
+            transition: all 0.5s ease-in-out;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="h-full flex items-center justify-center bg-gray-100 p-6">
+    <div class="w-full max-w-5xl mx-auto">
+        <div class="bg-white shadow-xl rounded-2xl p-6 sm:p-10">
+            <h1 class="text-2xl sm:text-3xl font-bold text-center text-gray-800 mb-6">
+                Investment Options
+            </h1>
+
+            <!-- Input Section -->
+            <div id="input-container" class="max-w-md mx-auto mb-8">
+                <div class="space-y-4">
+                    <div>
+                        <label for="totalCost" class="block text-sm font-medium text-gray-700 mb-1">
+                            Total Project Cost
+                        </label>
+                        <input type="number" id="totalCost"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="e.g., 8000.00">
+                    </div>
+                    
+                    <div>
+                        <label for="initialDeposit" class="block text-sm font-medium text-gray-700 mb-1">
+                            Initial Deposit (Subtracts from Total)
+                        </label>
+                        <input type="number" id="initialDeposit"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="e.g., 1000.00">
+                    </div>
+
+                    <button id="calculateButton"
+                        class="w-full px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200">
+                        Calculate
+                    </button>
+                </div>
+                <div id="error-message" class="text-red-500 text-sm mt-2 text-center h-5"></div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-container" class="grid grid-cols-1 md:grid-cols-3 gap-6 min-h-[200px]">
+                <!-- Cards will be injected here by JavaScript -->
+            </div>
+
+            <!-- Action Buttons Container -->
+            <div id="action-buttons-container" class="flex flex-col items-center mt-8 space-y-4">
+                <button id="nextButton"
+                    class="hidden px-8 py-3 bg-green-600 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200">
+                    Show Next
+                </button>
+
+                <button id="resetButton"
+                    class="hidden px-6 py-2 text-gray-600 font-medium bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200 border border-gray-200">
+                    Start Over
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const totalCostInput = document.getElementById('totalCost');
+        const initialDepositInput = document.getElementById('initialDeposit');
+        const calculateButton = document.getElementById('calculateButton');
+        const resultsContainer = document.getElementById('results-container');
+        const errorMessageDiv = document.getElementById('error-message');
+        const inputContainer = document.getElementById('input-container');
+        const nextButton = document.getElementById('nextButton');
+        const resetButton = document.getElementById('resetButton');
+
+        let currentStep = 0;
+        let calculatedData = {};
+
+        calculateButton.addEventListener('click', calculateAndInitialize);
+        nextButton.addEventListener('click', executeNextStep);
+        resetButton.addEventListener('click', resetCalculator);
+
+        // Allow Enter key to trigger calculate
+        const handleEnter = (e) => {
+            if (e.key === 'Enter') document.getElementById('calculateButton').click();
+        };
+        totalCostInput.addEventListener('keydown', handleEnter);
+        initialDepositInput.addEventListener('keydown', handleEnter);
+
+        function formatCurrency(value) {
+            if (isNaN(value)) return '$0.00';
+            return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+        }
+
+        function resetCalculator() {
+            totalCostInput.value = '';
+            initialDepositInput.value = '';
+            resultsContainer.innerHTML = '';
+            errorMessageDiv.textContent = '';
+            currentStep = 0;
+            calculatedData = {};
+            
+            inputContainer.classList.remove('hidden'); // Show input again
+            nextButton.classList.add('hidden');
+            resetButton.classList.add('hidden');
+            
+            totalCostInput.focus();
+        }
+
+        function calculateAndInitialize() {
+            const totalCost = parseFloat(totalCostInput.value);
+            const initialDeposit = parseFloat(initialDepositInput.value) || 0;
+
+            // Reset UI
+            resultsContainer.innerHTML = '';
+            errorMessageDiv.textContent = '';
+            currentStep = 0;
+            nextButton.classList.add('hidden');
+            resetButton.classList.add('hidden');
+            nextButton.textContent = "Option 1"; // Initial button text
+
+            if (isNaN(totalCost) || totalCost <= 0) {
+                errorMessageDiv.textContent = 'Please enter a valid positive cost.';
+                return;
+            }
+
+            if (initialDeposit < 0) {
+                errorMessageDiv.textContent = 'Deposit cannot be negative.';
+                return;
+            }
+
+            const financedAmount = totalCost - initialDeposit;
+
+            if (financedAmount <= 0) {
+                errorMessageDiv.textContent = 'Deposit cannot equal or exceed total cost.';
+                return;
+            }
+
+            // Hide input container
+            inputContainer.classList.add('hidden');
+
+            // --- Calculate Values based on financedAmount ---
+
+            // Option 1: Cash
+            const deposit = financedAmount * 0.5;
+            const completion = financedAmount * 0.5;
+            
+            // Option 2: 15 Months
+            const minPayment = financedAmount * 0.035;
+            const equalPayment = financedAmount / 15;
+
+            // Option 3: Term Loan
+            let term, apr, monthlyPaymentTerm;
+            // The logic now uses the financed amount (after deposit) to determine terms.
+            // If financed amount is $7500.00 or greater, use 120 months.
+            // If financed amount is $7499.99 or less, use 48 months.
+            
+            if (financedAmount >= 7500) {
+                term = 120;
+                apr = 9.99;
+            } else {
+                term = 48;
+                apr = 8.99;
+            }
+
+            const monthlyRate = (apr / 100) / 12;
+            const monthlyPayment = financedAmount * (monthlyRate * Math.pow(1 + monthlyRate, term)) / (Math.pow(1 + monthlyRate, term) - 1);
+
+            // Store data for the steps
+            calculatedData = {
+                opt1: { deposit, completion },
+                opt2: { minPayment, equalPayment },
+                opt3: { term, apr, monthlyPayment }
+            };
+
+            // Start the sequence
+            nextButton.classList.remove('hidden');
+            resetButton.classList.remove('hidden');
+        }
+
+        function executeNextStep() {
+            currentStep++;
+
+            switch(currentStep) {
+                case 1: // Show Option 1 Title
+                    renderCard(1, 'Option 1: Cash', 'bg-gray-50 border-gray-200 text-gray-800');
+                    nextButton.textContent = "Option 2";
+                    break;
+                case 2: // Show Option 2 Title
+                    renderCard(2, 'Option 2: 15 Months 0%', 'bg-blue-50 border-blue-200 text-blue-800');
+                    nextButton.textContent = "Option 3";
+                    break;
+                case 3: // Show Option 3 Title
+                    renderCard(3, `Option 3: Term Loan ${calculatedData.opt3.term} Months`, 'bg-gray-50 border-gray-200 text-gray-800');
+                    nextButton.textContent = "Option 3 Payment";
+                    break;
+                case 4: // Reveal Details 3
+                    revealDetails(3, getDetailsHTML(3));
+                    nextButton.textContent = "Option 2 Payment";
+                    break;
+                case 5: // Reveal Details 2
+                    revealDetails(2, getDetailsHTML(2));
+                    nextButton.textContent = "Option 1 Payment";
+                    break;
+                case 6: // Reveal Details 1
+                    revealDetails(1, getDetailsHTML(1));
+                    nextButton.classList.add('hidden'); // End of sequence
+                    break;
+            }
+        }
+
+        function renderCard(id, title, classes) {
+            const html = `
+                <div id="card-${id}" class="${classes} border rounded-lg p-6 shadow-sm flex flex-col animate-fade-in h-full">
+                    <h3 class="text-xl font-semibold mb-4">${title}</h3>
+                    <div id="details-${id}" class="hidden flex-grow space-y-3 pt-2 border-t border-gray-200/50">
+                        <!-- Content injected later -->
+                    </div>
+                </div>
+            `;
+            resultsContainer.insertAdjacentHTML('beforeend', html);
+        }
+
+        function revealDetails(id, contentHTML) {
+            const container = document.getElementById(`details-${id}`);
+            if (container) {
+                container.innerHTML = contentHTML;
+                container.classList.remove('hidden');
+                container.classList.add('animate-fade-in');
+            }
+        }
+
+        function getDetailsHTML(id) {
+            // Common styling for the Select buttons
+            const btnClass = "mt-4 block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded shadow-sm transition-colors duration-200";
+
+            if (id === 1) {
+                return `
+                    <p class="flex justify-between">
+                        <span class="text-gray-600">50% Deposit:</span>
+                        <span class="font-medium text-gray-900">${formatCurrency(calculatedData.opt1.deposit)}</span>
+                    </p>
+                    <p class="flex justify-between">
+                        <span class="text-gray-600">50% Completion:</span>
+                        <span class="font-medium text-gray-900">${formatCurrency(calculatedData.opt1.completion)}</span>
+                    </p>
+                    <a href="https://ww360.app" target="_blank" class="${btnClass}">Option 1</a>
+                `;
+            } else if (id === 2) {
+                return `
+                    <p class="flex justify-between">
+                        <span class="text-gray-600">Monthly Payment:</span>
+                        <span class="font-medium text-gray-900">${formatCurrency(calculatedData.opt2.equalPayment)} / mo</span>
+                    </p>
+                    <a href="https://retailservices.sec.wellsfargo.com/tablet/login-input" target="_blank" class="${btnClass}">Option 2</a>
+                `;
+            } else if (id === 3) {
+                return `
+                    <p class="flex justify-between text-lg bg-gray-100 p-2 rounded">
+                        <span class="font-semibold text-gray-700">Monthly Payment:</span>
+                        <span class="font-bold text-gray-900">${formatCurrency(calculatedData.opt3.monthlyPayment)}</span>
+                    </p>
+                    <a href="https://retailservices.sec.wellsfargo.com/tablet/login-input" target="_blank" class="${btnClass}">Option 3</a>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
